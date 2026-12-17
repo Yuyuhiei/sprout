@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 180 180" width="512" height="512">
+<defs>
+<linearGradient id="siBg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#6BF0A6"/><stop offset=".45" stop-color="#22B86C"/><stop offset="1" stop-color="#0A7A45"/></linearGradient>
+<radialGradient id="siGlow" cx=".28" cy=".2" r=".75"><stop offset="0" stop-color="#fff" stop-opacity=".55"/><stop offset=".55" stop-color="#fff" stop-opacity="0"/></radialGradient>
+<radialGradient id="siVig" cx=".5" cy="1.05" r=".8"><stop offset="0" stop-color="#03391F" stop-opacity=".55"/><stop offset="1" stop-color="#03391F" stop-opacity="0"/></radialGradient>
+<linearGradient id="siLa" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FFFFFF"/><stop offset="1" stop-color="#D9FBE8"/></linearGradient>
+<linearGradient id="siLb" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#C9F5DC"/><stop offset="1" stop-color="#8FE3B6"/></linearGradient>
+<linearGradient id="siSt" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#FFFFFF"/><stop offset="1" stop-color="#BFF0D4"/></linearGradient>
+<filter id="siSh" x="-30%" y="-30%" width="160%" height="170%"><feGaussianBlur in="SourceAlpha" stdDeviation="5"/><feOffset dy="7"/><feComponentTransfer><feFuncA type="linear" slope=".38"/></feComponentTransfer><feFlood flood-color="#02361D"/><feComposite in2="SourceAlpha" operator="in" result="s"/><feGaussianBlur in="SourceAlpha" stdDeviation="5" result="b"/><feOffset in="b" dy="7" result="o"/><feFlood flood-color="#02361D" flood-opacity=".4"/><feComposite in2="o" operator="in"/><feMerge><feMergeNode/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+<filter id="siBl"><feGaussianBlur stdDeviation="5"/></filter>
+</defs>
+<rect width="180" height="180" fill="url(#siBg)"/><rect width="180" height="180" fill="url(#siGlow)"/><rect width="180" height="180" fill="url(#siVig)"/>
+<ellipse cx="90" cy="150" rx="34" ry="7" fill="#02361D" opacity=".35" filter="url(#siBl)"/>
+<g filter="url(#siSh)">
+<path d="M90 148C88 126 89 108 92 86" fill="none" stroke="url(#siSt)" stroke-width="10" stroke-linecap="round"/>
+<path d="M90 100C82 82 64 64 36 58C66 50 90 66 90 100Z" fill="url(#siLa)"/><path d="M90 100C68 102 44 88 36 58C64 64 82 82 90 100Z" fill="url(#siLb)"/>
+<path d="M93 88C100 68 120 46 150 36C118 30 92 52 93 88Z" fill="url(#siLa)"/><path d="M93 88C118 88 144 70 150 36C120 46 100 68 93 88Z" fill="url(#siLb)"/>
+</g>
+<path d="M48 60C60 60 72 66 82 78" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" opacity=".85"/><path d="M104 62C114 50 126 42 140 38" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" opacity=".85"/>
+<path d="M0 0H180V70C130 96 50 96 0 70Z" fill="#fff" opacity=".1"/>
+</svg>
