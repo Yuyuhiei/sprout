@@ -16,3 +16,7 @@ Edit the pieces in `src/`, then run `python3 build.py` to regenerate `index.html
 | `src/paint.html`, `src/paint.css` | Mascot gradients and colour classes |
 
 Data is stored in the browser (`localStorage`, key `sprout-v1`). Settings has Copy backup and Restore.
+
+## Accounts and sync
+
+Signing in (Settings → Account) saves every day, check-in and setting to the signed-in user's rows in a Supabase table, `public.docs`. Row-level security limits each user to their own rows. The phone stays the working copy; the newest copy of each record wins when syncing. The project URL and publishable key in `src/app.html` (`SB`) are public by design.

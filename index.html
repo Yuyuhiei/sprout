@@ -297,6 +297,10 @@ svg.ic{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.9;str
 .sw::after{content:"";position:absolute;left:3px;top:3px;width:24px;height:24px;border-radius:50%;background:#fff;box-shadow:0 2px 6px rgba(0,0,0,.2);transition:transform .2s}
 .sw:checked{background:var(--accent)}.sw:checked::after{transform:translateX(20px)}
 textarea{width:100%;min-height:90px;border-radius:14px;border:1px solid var(--edge);background:var(--glass);padding:10px;font-size:12.5px;font-family:ui-monospace,Menlo,monospace}
+.acc-f{display:flex;flex-direction:column;gap:5px}
+.acc-f label{font-size:13px;font-weight:700}
+.acc-f input{height:48px;border-radius:14px;border:1px solid var(--edge);background:var(--glass);padding:0 14px;font-size:16px;font-weight:600;width:100%}
+.acc-f input::placeholder{color:var(--muted);opacity:.6;font-weight:500}
 .fine{font-size:12.5px;color:var(--muted);line-height:1.45}
 
 /* ---------- full-screen timer ---------- */
@@ -1075,17 +1079,68 @@ const persist = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } ca
 const getDoc = k => k === 'settings' ? S.settings : k.startsWith('day_') ? S.days[k.slice(4)] : k.startsWith('body_') ? S.body[k.slice(5)] : null;
 const setDoc = (k, b) => { if (k === 'settings') Object.assign(S.settings, b); else if (/^day_\d{4}-\d\d-\d\d$/.test(k)) S.days[k.slice(4)] = b; else if (/^body_\d{4}-\d\d$/.test(k)) S.body[k.slice(5)] = b; };
 const allKeys = () => ['settings'].concat(Object.keys(S.days).map(d => 'day_' + d), Object.keys(S.body).map(m => 'body_' + m));
-const cloud = { col: null, ready: false, timers: {}, chains: {}, state: 'local' };
+/* ---------- account: her logs follow her sign-in. This phone stays the working copy; the account is the backup and the bridge to other devices ---------- */
+const SB = { url: 'https://xbyfanlkigsmnuxcodjr.supabase.co', key: 'sb_publishable_porHquu7qa6vE5zgADpe3A_vhQLZUra' };
+const framed = (() => { try { return window.top !== window; } catch (e) { return true; } })();   // inside a preview frame the server cannot be reached
+let auth = null; try { auth = JSON.parse(localStorage.getItem(KEY + '-auth')); } catch (e) {}
+const cloud = { timers: {}, busy: false, state: auth ? 'idle' : 'out', last: 0, err: '' };
+async function sb(path, o) {
+  o = o || {}; const h = { apikey: SB.key, 'Content-Type': 'application/json' };
+  if (o.auth !== false && auth) h.Authorization = 'Bearer ' + auth.access_token;
+  if (o.prefer) h.Prefer = o.prefer;
+  const r = await fetch(SB.url + path, { method: o.method || 'GET', headers: h, body: o.body ? JSON.stringify(o.body) : undefined });
+  const t = await r.text(); let j = null; try { j = t ? JSON.parse(t) : null; } catch (e) {}
+  if (!r.ok) { const e = new Error((j && (j.msg || j.message || j.error_description || j.error)) || 'Error ' + r.status); e.status = r.status; throw e; }
+  return j;
+}
+function setAuth(x) {
+  auth = x && x.access_token ? { access_token: x.access_token, refresh_token: x.refresh_token, expires_at: Date.now() + (num(x.expires_in) || 3600) * 1000, uid: (x.user && x.user.id) || (auth && auth.uid) || '', email: (x.user && x.user.email) || (auth && auth.email) || '' } : null;
+  try { auth ? localStorage.setItem(KEY + '-auth', JSON.stringify(auth)) : localStorage.removeItem(KEY + '-auth'); } catch (e) {}
+  if (!auth) cloud.state = 'out';
+}
+async function fresh() {
+  if (!auth) return false;
+  if (auth.expires_at - Date.now() > 60000) return true;
+  try { setAuth(await sb('/auth/v1/token?grant_type=refresh_token', { method: 'POST', auth: false, body: { refresh_token: auth.refresh_token } })); return !!auth; }
+  catch (e) { if (e.status === 400 || e.status === 401 || e.status === 403) setAuth(null); return false; }
+}
+const row = k => { const b = getDoc(k); return { user_id: auth.uid, key: k, body: b, u: num(b.u), updated_at: new Date().toISOString() }; };
+const upsert = rows => sb('/rest/v1/docs?on_conflict=user_id,key', { method: 'POST', prefer: 'resolution=merge-duplicates,return=minimal', body: rows });
+async function syncAll() {                           // newest copy of each day wins, in both directions
+  if (!auth || cloud.busy) return;
+  cloud.busy = true; cloud.state = 'syncing'; paintSync();
+  try {
+    if (!(await fresh())) throw new Error(auth ? 'Could not reach the server' : 'Please sign in again');
+    const rows = await sb('/rest/v1/docs?select=key,body,u'), seen = {}; let changed = false;
+    (rows || []).forEach(r => { seen[r.key] = num(r.u); const l = getDoc(r.key); if (r.body && typeof r.body === 'object' && (!l || num(l.u) < num(r.u))) { setDoc(r.key, r.body); changed = true; } });
+    const up = allKeys().filter(k => { const l = getDoc(k); return l && num(l.u) > 0 && num(l.u) > (seen[k] || 0); });
+    for (let i = 0; i < up.length; i += 50) await upsert(up.slice(i, i + 50).map(row));
+    cloud.state = 'ok'; cloud.last = Date.now(); cloud.err = '';
+    if (changed) { persist(); if (!sheet) render(); }
+  } catch (e) { cloud.state = auth ? 'error' : 'out'; cloud.err = e.message || 'Could not reach the server'; }
+  cloud.busy = false; paintSync();
+}
 function save(k) { const d = getDoc(k); if (d) d.u = Date.now(); persist(); push(k, 1500); }
 function push(k, delay) {
-  if (!cloud.ready) return;
+  if (!auth) return;
   clearTimeout(cloud.timers[k]);
-  cloud.timers[k] = setTimeout(() => {
-    const body = getDoc(k); if (!body) return;
-    const data = JSON.parse(JSON.stringify(body));
-    cloud.chains[k] = (cloud.chains[k] || Promise.resolve()).then(() => cloud.col.doc(k).set(data)).catch(e => { if (e && e.code !== 'unavailable') { cloud.ready = false; cloud.state = 'local'; } });
+  cloud.timers[k] = setTimeout(async () => {
+    if (!getDoc(k) || !(await fresh())) return;
+    try { await upsert([row(k)]); cloud.state = 'ok'; cloud.last = Date.now(); cloud.err = ''; } catch (e) { cloud.state = 'error'; cloud.err = e.message || 'Could not reach the server'; }
+    paintSync();
   }, delay);
 }
+async function signIn(email, pw, create) {
+  const j = await sb(create ? '/auth/v1/signup' : '/auth/v1/token?grant_type=password', { method: 'POST', auth: false, body: { email, password: pw } });
+  if (j && j.access_token) { setAuth(j); await syncAll(); return true; }
+  return false;                                      // account created, waiting for the email link
+}
+function syncText() {
+  if (!auth) return 'Not signed in. Logs are saved on this phone only.';
+  const t = cloud.last ? new Date(cloud.last) : null, at = t ? ' Last synced ' + (t.getHours() % 12 || 12) + ':' + pad(t.getMinutes()) + (t.getHours() < 12 ? ' AM' : ' PM') + '.' : '';
+  return cloud.state === 'syncing' ? 'Syncing…' : cloud.state === 'error' ? 'Saved on this phone. Could not sync: ' + cloud.err + '. It will retry.' : 'Saved to your account and on this phone.' + at;
+}
+function paintSync() { const el = document.getElementById('acc-status'); if (el) el.textContent = syncText(); }
 
 /* ---------- sound + haptics ---------- */
 let AC = null;
@@ -1259,7 +1314,7 @@ function tickFull(left) {
   $('#tf-done').textContent = hold ? 'Mark done' : over ? 'Done' : 'End rest';
   $('#tf-pause').innerHTML = ic(T.paused ? 'play' : 'pause'); $('#tf-pause').setAttribute('aria-label', T.paused ? 'Resume' : 'Pause'); $('#tf-pause').disabled = over; $('#tf-add').disabled = over;
 }
-document.addEventListener('visibilitychange', () => { if (!document.hidden) dock(); });
+document.addEventListener('visibilitychange', () => { if (!document.hidden) { dock(); if (auth && Date.now() - cloud.last > 30000) syncAll(); } });
 
 /* ---------- small charts ---------- */
 function spark(vals) {
@@ -1314,19 +1369,20 @@ function vToday() {
   for (let i = 0; i < 7; i++) { const x = addDays(mon, i), k = ymd(x); week += `<button type="button" data-act="date" data-date="${k}" aria-pressed="${k === cur}" class="${k === today() ? 'tdy' : ''}" ${k > today() ? 'disabled' : ''} aria-label="${DOW[x.getDay()]} ${x.getDate()}"><small>${DOW[x.getDay()][0]}</small><b>${x.getDate()}</b><i class="l${level(k)}"></i></button>`; }
   const when = `${isToday ? 'Today · ' : ''}${DOW[dt.getDay()]}, ${MON[dt.getMonth()]} ${dt.getDate()}`;
   const mk = monthKey(today());
+  const acc = !framed && !auth && !S.settings.noAcc ? `<div class="glass note" style="flex-wrap:wrap"><p style="flex:1 1 180px">Sign in to keep your logs safe on your account.</p><span style="display:flex;gap:6px"><button type="button" class="btn ghost sm" data-act="acc-later">Later</button><button type="button" class="btn sm" data-act="acc-open">Sign in</button></span></div>` : '';
   const due = isToday && !S.body[mk] ? `<div class="glass note"><p>${MONL[new Date().getMonth()]} check-in is due. Log this month's measurements.</p><button type="button" class="btn sm" data-act="body-form" data-month="${mk}">Log</button></div>` : '';
   if (!type) {
     const sg = suggested();
     return `<div><p class="sub">${when}</p><h1>${isToday ? 'What will you do today?' : 'What did you do this day?'}</h1></div><div class="glass week">${week}</div>
-      <div class="choices">${['upper', 'lower', 'rest'].map(t => `<button type="button" class="glass choice" data-act="choose" data-type="${t}"><span class="thumb">${still(FACE[t], 'pick')}</span><span class="tx"><b>${TYPE[t]}</b><small>${BLURB[t]}${t === 'rest' ? '' : ' · ' + plan(t).length + ' moves'}</small></span>${isToday && t === sg ? '<span class="count">Next up</span>' : ''}</button>`).join('')}</div>${due}`;
+      <div class="choices">${['upper', 'lower', 'rest'].map(t => `<button type="button" class="glass choice" data-act="choose" data-type="${t}"><span class="thumb">${still(FACE[t], 'pick')}</span><span class="tx"><b>${TYPE[t]}</b><small>${BLURB[t]}${t === 'rest' ? '' : ' · ' + plan(t).length + ' moves'}</small></span>${isToday && t === sg ? '<span class="count">Next up</span>' : ''}</button>`).join('')}</div>${due}${acc}`;
   }
   let h = `<div class="headrow"><div><p class="sub">${when}</p><h1>${TYPE[type]}</h1></div><button type="button" class="btn ghost sm" data-act="change">Change</button></div><div class="glass week">${week}</div>`;
-  if (type === 'rest') return h + `<div class="glass rest-card"><h2>Rest day logged</h2><p class="sub">Muscles grow on rest days. Sleep well, drink water, and an easy walk is welcome.</p></div>${due}`;
+  if (type === 'rest') return h + `<div class="glass rest-card"><h2>Rest day logged</h2><p class="sub">Muscles grow on rest days. Sleep well, drink water, and an easy walk is welcome.</p></div>${due}${acc}`;
   const list = plan(type), doneN = list.filter(m => itemDone(m, d.items[m.id])).length, pct = doneN / list.length, fin = d.done;
   const from = lastPct[cur + type] || 0; lastPct[cur + type] = pct;
   h += `<div class="glass hero"><div class="ring"><svg viewBox="0 0 74 74" aria-hidden="true"><circle class="t" cx="37" cy="37" r="32"/><circle class="p${from !== pct ? ' go' : ''}" style="--from:${(201.1 * (1 - from)).toFixed(1)}" cx="37" cy="37" r="32" stroke-dasharray="201.1" stroke-dashoffset="${(201.1 * (1 - pct)).toFixed(1)}"/></svg><span>${doneN}/${list.length}</span></div>
     <div class="tx"><h2>${fin ? 'Workout complete' : doneN ? 'Keep going' : 'Ready when you are'}</h2><p class="sub">${fin ? 'Nice work. See you next session.' : doneN ? list.length - doneN + ' left to tick off' : 'Tap the first move to begin'}</p></div>
-    ${fin ? '<button type="button" class="btn sm ghost" data-act="finish">Reopen</button>' : ''}</div>${due}`;
+    ${fin ? '<button type="button" class="btn sm ghost" data-act="finish">Reopen</button>' : ''}</div>${due}${acc}`;
   GROUPS.forEach(g => {
     const ms = list.filter(m => m.group === g[0]); if (!ms.length) return;
     const dn = ms.filter(m => itemDone(m, d.items[m.id])).length;
@@ -1557,6 +1613,7 @@ function closeSheet() { sheet = null; dockMode = ''; const el = $('#sheet'); el.
 function renderSheet(how) {
   if (!sheet) return;
   $('#sh').innerHTML = sheet.mode === 'move' ? sMove() : sheet.mode === 'body' ? sBody() : sSettings();
+  if (sheet.mode === 'settings') { const e = document.getElementById('acc-email'); if (e && auth) e.textContent = auth.email; paintSync(); if (sheet.focusAcc) { sheet.focusAcc = false; setTimeout(() => { const a = document.getElementById('acc'); if (a) a.scrollIntoView({ block: 'start' }); }, 60); } }
   if (how) enter($('#sh'), how === 'up' ? '' : how);
   dock();
 }
@@ -1609,10 +1666,14 @@ function sSettings() {
       <div class="kg"><label>Big lifts</label><div class="step"><button type="button" class="rnd" data-act="rest-set" data-k="restBig" data-d="-30" aria-label="Shorter rest for big lifts">${ic('minus')}</button><input type="text" id="set-rest-big" readonly value="${mmss(s.restBig)}" aria-label="Rest for big lifts"><button type="button" class="rnd" data-act="rest-set" data-k="restBig" data-d="30" aria-label="Longer rest for big lifts">${ic('plus')}</button></div></div>
       <div class="kg"><label>Small lifts</label><div class="step"><button type="button" class="rnd" data-act="rest-set" data-k="restSmall" data-d="-30" aria-label="Shorter rest for small lifts">${ic('minus')}</button><input type="text" id="set-rest-small" readonly value="${mmss(s.restSmall)}" aria-label="Rest for small lifts"><button type="button" class="rnd" data-act="rest-set" data-k="restSmall" data-d="30" aria-label="Longer rest for small lifts">${ic('plus')}</button></div></div>
       <p class="fine">When a timer ends the alarm repeats until you tap OK, and the phone vibrates if it allows web pages to. It needs the phone's sound on and this app open on screen. iPhones do not let a web page vibrate, or alert from a locked screen.</p></div>
-    <div class="panel"><h2>Your data</h2><p class="fine">${cloud.state === 'synced' ? 'Saved on this phone and synced to your Claude account.' : 'Saved on this phone, in this browser. Copy a backup now and then so nothing is lost if the browser data is cleared.'}</p>
+    <div class="panel" id="acc"><h2>Account</h2>${framed ? '<p class="fine">Signing in works on the Sprout website, not inside this preview. Here your logs are saved in this browser only.</p>' : auth ? `<p class="fine">Signed in as <b id="acc-email"></b></p><p class="fine" id="acc-status"></p><div style="display:flex;gap:8px;flex-wrap:wrap"><button type="button" class="btn ghost sm" data-act="acc-sync">Sync now</button><button type="button" class="btn ghost sm" data-act="acc-out">Sign out</button></div>` : `<p class="fine">Sign in so your logs are saved to your account. They stay safe if this phone is lost or its browser data is cleared, and they follow you to a new phone.</p>
+      <div class="acc-f"><label for="acc-mail">Email</label><input id="acc-mail" type="email" inputmode="email" autocomplete="email" autocapitalize="off" spellcheck="false" placeholder="you@example.com"></div>
+      <div class="acc-f"><label for="acc-pw">Password</label><input id="acc-pw" type="password" autocomplete="current-password" placeholder="At least 6 characters"></div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap"><button type="button" class="btn sm" style="flex:1" data-act="acc-in">Sign in</button><button type="button" class="btn ghost sm" style="flex:1" data-act="acc-up">Create account</button></div><p class="fine" id="acc-status"></p>`}</div>
+    <div class="panel"><h2>Backup</h2><p class="fine">A copy of everything as text, for safekeeping or moving by hand.</p>
       <div style="display:flex;gap:8px;flex-wrap:wrap"><button type="button" class="btn ghost sm" data-act="backup">Copy backup</button><button type="button" class="btn ghost sm" data-act="restore">Restore from backup</button></div>
       <textarea id="set-backup" aria-label="Backup text" placeholder="To restore, paste a backup here and tap Restore from backup"></textarea></div>
-    <p class="fine" style="text-align:center">Sprout version Dec 17, 8:50 PM</p>`;
+    <p class="fine" style="text-align:center">Sprout version Dec 17, 8:57 PM</p>`;
 }
 
 /* ---------- good job ---------- */
@@ -1743,10 +1804,25 @@ const ACT = {
   bstep(el) { const inp = $('#f-' + el.dataset.f), base = inp.value === '' ? num(inp.placeholder) : num(inp.value); inp.value = fmt(Math.max(0, base + num(el.dataset.d))); },
   'body-save'() { const b = { date: today(), u: 0 }; let any = false; METRICS.forEach(m => { const v = num($('#f-' + m[0]).value); if (v > 0) { b[m[0]] = Math.round(v * 10) / 10; any = true; } }); if (!any) { toast('Enter at least one measurement'); return 'uncheck'; } S.body[sheet.month] = b; save('body_' + sheet.month); tab = 'body'; closeSheet(); toast('Measurements saved'); return 'check'; },
   settings() { openSheet({ mode: 'settings' }); return 'open'; },
+  'acc-open'() { openSheet({ mode: 'settings', focusAcc: true }); return 'open'; },
+  'acc-later'() { S.settings.noAcc = true; save('settings'); render(); },
+  'acc-in'() { accGo(false); }, 'acc-up'() { accGo(true); },
+  'acc-sync'() { syncAll().then(() => toast(cloud.state === 'ok' ? 'Synced' : 'Could not sync. It will retry.')); },
+  'acc-out'() { ask('Sign out?', 'Your logs stay on this phone and in your account. New logs will not sync until you sign in again.', 'Sign out', 'Stay signed in', () => { const tok = auth && auth.access_token; if (tok) sb('/auth/v1/logout', { method: 'POST' }).catch(() => {}); setAuth(null); renderSheet(); render(); toast('Signed out'); }); },
   'rest-set'(el) { const k = el.dataset.k; S.settings[k] = Math.min(600, Math.max(30, S.settings[k] + num(el.dataset.d))); save('settings'); $(k === 'restBig' ? '#set-rest-big' : '#set-rest-small').value = mmss(S.settings[k]); },
   backup() { const txt = JSON.stringify(S), ta = $('#set-backup'); ta.value = txt; const ok = () => toast('Backup copied. Paste it somewhere safe, like Notes.'), no = () => { ta.focus(); ta.select(); toast('Backup is in the box below. Copy it from there.'); }; try { navigator.clipboard.writeText(txt).then(ok, no); } catch (e) { no(); } },
   restore() { try { const r = JSON.parse($('#set-backup').value); if (!r || r.v !== 1 || typeof r.days !== 'object') throw 0; const now = Date.now(); S.days = r.days || {}; S.body = r.body || {}; Object.assign(S.settings, r.settings || {}); allKeys().forEach(k => { const d = getDoc(k); if (d) d.u = now; }); persist(); allKeys().forEach(k => push(k, 300)); toast('Backup restored'); renderSheet(); return 'check'; } catch (e) { toast('That does not look like a Sprout backup. Paste the full text and try again.'); return 'uncheck'; } },
 };
+function accGo(create) {
+  const mail = ($('#acc-mail').value || '').trim(), pw = $('#acc-pw').value || '', st = $('#acc-status');
+  if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(mail)) { st.textContent = 'Enter your email address.'; $('#acc-mail').focus(); return; }
+  if (pw.length < 6) { st.textContent = 'The password needs at least 6 characters.'; $('#acc-pw').focus(); return; }
+  st.textContent = create ? 'Creating your account…' : 'Signing in…';
+  signIn(mail, pw, create).then(ok => {
+    if (ok) { renderSheet(); render(); toast(create ? 'Account created. Your logs are now saved to it.' : 'Signed in. Your logs are synced.'); fx('done', false); }
+    else st.textContent = 'Almost there. Open the confirmation link we emailed to ' + mail + ', then come back here and tap Sign in.';
+  }).catch(e => { const m = String(e.message || ''); st.textContent = /invalid login/i.test(m) ? 'That email and password do not match. Check them, or tap Create account if you are new.' : /already registered|already been registered/i.test(m) ? 'That email already has an account. Tap Sign in instead.' : /not confirmed/i.test(m) ? 'Open the confirmation link in your email first, then tap Sign in.' : /failed to fetch|networkerror|load failed/i.test(m) ? 'Could not reach the server. Check your connection and try again.' : 'Could not ' + (create ? 'create the account' : 'sign in') + ': ' + m; });
+}
 function calGo(how) { render(); const c = $('#cal'); if (c && how) enter(c, how); }
 function ask(title, text, yes, no, fn) { $('#modal-t').textContent = title; $('#modal-p').textContent = text; $('#modal-yes').textContent = yes; $('#modal-no').textContent = no; ask.fn = fn; $('#modal').hidden = false; $('#modal-no').focus(); }
 function needW(i) { toast('Enter the weight for set ' + (i + 1) + ' first'); const inp = $('#kg-in-' + i); if (inp) { const box = inp.closest('.setb'); box.classList.remove('shake'); void box.offsetWidth; box.classList.add('shake'); inp.focus(); } }
@@ -1781,6 +1857,7 @@ document.addEventListener('keydown', e => { if (e.key !== 'Escape') return; if (
 
 render('flat');
 if (T.on) T.iv = setInterval(dock, 250);
+if (auth && !framed) syncAll();
 requestAnimationFrame(frame);
 setInterval(() => { if (!sheet && tab === 'today' && cur !== today() && !S.days[cur]) { cur = today(); render(); } }, 60000);
 })();

@@ -6,3 +6,4 @@
 - Weights are stored in kg (`item.w[i]` per set); lb is display only. Day records live in `S.days['YYYY-MM-DD']`, body check-ins in `S.body['YYYY-MM']`.
 - Saved data must keep loading after any change: keep the `sprout-v1` key and field names, or migrate.
 - Exercise ids in `src/engine.js` are also storage keys. Rename the display name, not the id.
+- Sync talks to Supabase over plain `fetch` (no SDK): auth at `/auth/v1`, data at `/rest/v1/docs`. One row per record key (`day_YYYY-MM-DD`, `body_YYYY-MM`, `settings`), `u` is the last-modified time in ms. Never put a service-role key in this repo.
