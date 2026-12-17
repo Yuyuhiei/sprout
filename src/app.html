@@ -16,7 +16,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300..700&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
 <style>
-/* Layout idea: one phone-width column of sage cards on a cream-to-sage wash; black pill buttons and tab bar; leaf-green chips; charts on black cards with glowing marks; exercise detail as a full sheet. */
+/* Layout idea: one phone-width column of sage cards on a cream-to-sage wash; black pill buttons and tab bar; leaf-green chips; charts with mono figures and glowing green marks (black cards only in dark mode); exercise detail as a full sheet. */
 :root{--bg:#EEF1E7;--bg2:#DEE6D4;--bg3:#C4D0B9;--glow:rgba(255,255,255,.6);--glass:linear-gradient(165deg,rgba(232,238,224,.97),rgba(206,217,196,.97));--tile:rgba(250,252,246,.76);--edge:rgba(255,255,255,.62);--line:rgba(29,32,27,.2);--ink:#1D201B;--muted:#5B6556;--accent:#2F7A35;--on-accent:#fff;--hi:#6FD95A;--ringc:#6FD95A;--leaf:#D5F4C4;--on-leaf:#1E4A22;--btn:#1D201B;--on-btn:#fff;--nav:#1D201B;--knob:#fff;--rnd:rgba(255,255,255,.92);--soft:rgba(63,143,58,.14);--shadow:0 12px 30px rgba(52,72,44,.12);--sheet:#EBEFE4;--warn:#A85B16;--hl1:#A9CE98;--hl2:#6FA95F;--hl3:#3D7D34;
 --hm0:rgba(40,60,30,.09);--hm1:#CFE6C3;--hm2:#8CCB7B;--hm3:#2F7A35;--c1:#1FAE66;--c2:#2F6FDE;--c3:#E8843A;--c4:#9A5BD1;--c5:#D94F70;--c1s:rgba(31,174,102,.2);--c2s:rgba(47,111,222,.17);--c3s:rgba(232,132,58,.2);
 --stage1:rgba(247,250,242,.95);--stage2:rgba(208,219,198,.85);--skin-hi:#F8D9C2;--skin:#E9BB9B;--skin-f:#D3A283;--wear-hi:#4A5850;--wear:#2C3731;--wear-f:#1F2823;--top:#FFFFFF;--top-lo:#D8E1DC;--hair:#3B2A22;--hair2:#52392D;--shoe:#FFFFFF;--shoe-f:#D0D9D3;--mus-hi:#5FE6A0;--mus:#10A257;--def:rgba(96,58,34,.3);--eq:#AEBBA8;--pad:#8A9A84;--wt:#232B27;--floor:#BECAB4;
@@ -674,9 +674,12 @@ textarea{border-radius:20px;padding:12px 14px}
 .cheer-stage{border:0;background:radial-gradient(70% 26% at 50% 92%,var(--soft),transparent 70%),var(--glass);box-shadow:var(--shadow)}
 .cheer .btn{min-height:58px}
 
-/* ---------- charts: black cards, mono figures, glowing marks. The tokens are re-set inside .dk so every chart part picks up its dark value. ---------- */
-.dk{--ink:#F2F6EF;--muted:#8E998A;--line:rgba(242,246,239,.24);--accent:#52F57B;--on-accent:#041006;--btn:#52F57B;--on-btn:#041006;--soft:rgba(82,245,123,.13);--tile:rgba(255,255,255,.06);--edge:rgba(255,255,255,.09);--sheet:#060806;--leaf:rgba(82,245,123,.16);--on-leaf:#9CFBB4;--hm0:rgba(255,255,255,.1);--hm1:#143D25;--hm2:#1E8F4C;--hm3:#52F57B;--c1:#2FB572;--c2:#4A8AF0;--c3:#DE8540;--c4:#A078E0;--c5:#DE6585;
-background:radial-gradient(95% 55% at 50% 122%,rgba(40,220,110,.2),transparent 70%),#060806;color:var(--ink);border:1px solid rgba(255,255,255,.08);border-radius:30px;box-shadow:0 18px 40px rgba(10,22,8,.26)}
+/* ---------- charts: mono figures and green marks with a soft glow. In light mode they sit on the same sage cards as everything else; in dark mode the card goes black and the marks turn neon, by re-setting the tokens inside .dk. ---------- */
+.dk{--mk1:#2F8A3A;--mk2:#86D873;--gl:rgba(47,138,58,.3);--gl2:transparent;--dg:0px;--seg:#3E9B3F;--seg0:rgba(40,60,30,.13);--seg1:rgba(40,60,30,.06);--selc:var(--ink);background:var(--glass);border:1px solid var(--edge);border-radius:30px;box-shadow:var(--shadow)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .dk{--ink:#F2F6EF;--muted:#8E998A;--line:rgba(242,246,239,.24);--accent:#52F57B;--on-accent:#041006;--btn:#52F57B;--on-btn:#041006;--soft:rgba(82,245,123,.13);--tile:rgba(255,255,255,.06);--edge:rgba(255,255,255,.09);--sheet:#060806;--leaf:rgba(82,245,123,.16);--on-leaf:#9CFBB4;--hm0:rgba(255,255,255,.1);--hm1:#143D25;--hm2:#1E8F4C;--hm3:#52F57B;--c1:#2FB572;--c2:#4A8AF0;--c3:#DE8540;--c4:#A078E0;--c5:#DE6585;--mk1:#1FD3A0;--mk2:#9DFFB8;--gl:rgba(60,245,130,.62);--gl2:rgba(190,255,215,.9);--dg:3.5px;--seg:#7CFF98;--seg0:rgba(255,255,255,.14);--seg1:rgba(255,255,255,.07);--selc:#fff;
+background:radial-gradient(95% 55% at 50% 122%,rgba(40,220,110,.2),transparent 70%),#060806;color:var(--ink);border-color:rgba(255,255,255,.08);box-shadow:0 18px 40px rgba(10,22,8,.26)}}
+:root[data-theme="dark"] .dk{--ink:#F2F6EF;--muted:#8E998A;--line:rgba(242,246,239,.24);--accent:#52F57B;--on-accent:#041006;--btn:#52F57B;--on-btn:#041006;--soft:rgba(82,245,123,.13);--tile:rgba(255,255,255,.06);--edge:rgba(255,255,255,.09);--sheet:#060806;--leaf:rgba(82,245,123,.16);--on-leaf:#9CFBB4;--hm0:rgba(255,255,255,.1);--hm1:#143D25;--hm2:#1E8F4C;--hm3:#52F57B;--c1:#2FB572;--c2:#4A8AF0;--c3:#DE8540;--c4:#A078E0;--c5:#DE6585;--mk1:#1FD3A0;--mk2:#9DFFB8;--gl:rgba(60,245,130,.62);--gl2:rgba(190,255,215,.9);--dg:3.5px;--seg:#7CFF98;--seg0:rgba(255,255,255,.14);--seg1:rgba(255,255,255,.07);--selc:#fff;
+background:radial-gradient(95% 55% at 50% 122%,rgba(40,220,110,.2),transparent 70%),#060806;color:var(--ink);border-color:rgba(255,255,255,.08);box-shadow:0 18px 40px rgba(10,22,8,.26)}
 .dk.card{padding:18px;gap:14px}
 .dk h2,.dk.card h2,.dk h3{font-weight:400;font-size:14px;letter-spacing:0;color:var(--ink)}
 .dk-h{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}
@@ -686,11 +689,11 @@ background:radial-gradient(95% 55% at 50% 122%,rgba(40,220,110,.2),transparent 7
 .dk-n em{font:700 12.5px var(--mono);color:var(--accent)}
 .dk-n em.dn{color:var(--muted)}
 .dk-h p{font-size:12.5px;color:var(--muted)}
-.dk-b{width:30px;height:30px;border-radius:50%;background:rgba(82,245,123,.17);color:var(--accent);display:grid;place-items:center;flex:none}
+.dk-b{width:30px;height:30px;border-radius:50%;background:var(--leaf);color:var(--on-leaf);display:grid;place-items:center;flex:none}
 .dk-b svg{width:16px;height:16px}
 .dk .fine,.dk .empty,.dk .read{color:var(--muted)}
 .dk .bars{height:150px;gap:4px}
-.dk .bars i{max-width:11px;border-radius:999px;background:linear-gradient(180deg,#9DFFB8,#1FD3A0);box-shadow:0 0 16px rgba(60,245,130,.62),0 0 3px rgba(190,255,215,.9)}
+.dk .bars i{max-width:11px;border-radius:999px;background:linear-gradient(180deg,var(--mk2),var(--mk1));box-shadow:0 0 16px var(--gl),0 0 3px var(--gl2)}
 .dk .bars i.z{background:var(--hm0);box-shadow:none}
 .dk .bars b{font:500 11.5px var(--mono)}
 .dk .bars small{font:500 9px var(--mono);letter-spacing:-.03em}
@@ -699,23 +702,23 @@ background:radial-gradient(95% 55% at 50% 122%,rgba(40,220,110,.2),transparent 7
 .wkr span{text-align:right}
 .wkr .now{color:var(--ink)}
 .wkr .sg{display:grid;grid-template-columns:repeat(6,1fr);gap:4px}
-.wkr .sg i{height:7px;border-radius:999px;background:rgba(255,255,255,.14)}
-.wkr .sg.fut i{background:rgba(255,255,255,.07)}
-.wkr .sg i.on{background:#7CFF98;box-shadow:0 0 11px rgba(82,245,123,.8)}
+.wkr .sg i{height:7px;border-radius:999px;background:var(--seg0)}
+.wkr .sg.fut i{background:var(--seg1)}
+.wkr .sg i.on{background:var(--seg);box-shadow:0 0 11px var(--gl)}
 .view.enter .wkr .sg i.on{animation:cell .45s cubic-bezier(.34,1.4,.64,1) both}
 .dk .hm-m,.dk .hm-d{font-family:var(--mono);font-size:9.5px}
 .dk .hm-g button{border-radius:4px}
-.dk .hm-g .l3{box-shadow:0 0 8px rgba(82,245,123,.55)}
-.dk .hm-g .sel{box-shadow:0 0 0 2px #fff}
-.dk .hm-g .tdy{box-shadow:inset 0 0 0 1.5px #fff}
-.dk .trend{border-top-color:rgba(255,255,255,.09);padding:10px 0}
+.dk .hm-g .l3{box-shadow:0 0 8px var(--gl)}
+.dk .hm-g .sel{box-shadow:0 0 0 2px var(--selc)}
+.dk .hm-g .tdy{box-shadow:inset 0 0 0 1.5px var(--selc)}
+.dk .trend{border-top-color:var(--seg0);padding:10px 0}
 .dk .trend b{font-weight:400;font-size:13.5px}
 .dk .trend span{font:500 12px var(--mono)}
 .dk .trend .delta{font:500 11px var(--mono);color:var(--accent)}
 .dk .trend .delta.dn{color:var(--muted)}
-.dk .spark .l{filter:drop-shadow(0 0 4px rgba(82,245,123,.85))}
+.dk .spark .l{filter:drop-shadow(0 0 4px var(--gl))}
 .pie.dk{border-radius:26px;padding:14px}
-.dk .donut path,.dk .donut circle:not(.trk){filter:drop-shadow(0 0 3.5px currentColor)}
+.dk .donut path,.dk .donut circle:not(.trk){filter:drop-shadow(0 0 var(--dg) currentColor)}
 .dk .donut b{font:700 19px/1.1 var(--mono);letter-spacing:-.03em}
 .dk .donut small{font:500 10px var(--mono)}
 .dk .pl{font-size:12.5px}
@@ -725,12 +728,12 @@ background:radial-gradient(95% 55% at 50% 122%,rgba(40,220,110,.2),transparent 7
 .dk .lc-d span{background:none;box-shadow:inset 0 0 0 1px var(--line);font:500 11px var(--mono)}
 .dk .lc-t{font:500 9.5px var(--mono)}
 .dk .lc-v{font:700 11.5px var(--mono)}
-.dk .lc-l{filter:drop-shadow(0 0 5px rgba(82,245,123,.8))}
-.dk .lc-p.sel{stroke:#fff}
+.dk .lc-l{filter:drop-shadow(0 0 5px var(--gl))}
+.dk .lc-p.sel{stroke:var(--selc)}
 .dk .chg b{font-weight:400}
 .dk .chg span{font:500 12px var(--mono)}
-.dk .track i{border-radius:999px;background:linear-gradient(90deg,#1FD3A0,#9DFFB8);box-shadow:0 0 14px rgba(60,245,130,.6)}
-.dk .track i.dn{background:linear-gradient(270deg,#1FD3A0,#9DFFB8)}
+.dk .track i{border-radius:999px;background:linear-gradient(90deg,var(--mk1),var(--mk2));box-shadow:0 0 14px var(--gl)}
+.dk .track i.dn{background:linear-gradient(270deg,var(--mk1),var(--mk2))}
 /*PAINT*/
 </style>
 <div class="sheet" id="sheet" aria-hidden="true" role="dialog" aria-modal="true" aria-label="Details"><div class="sheet-in" id="sh"></div></div>
